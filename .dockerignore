@@ -1,0 +1,9 @@
+build/
+ecbundle/
+source/
+*.o
+*.mod
+*.a
+.git
+Dockerfile
+.dockerignore

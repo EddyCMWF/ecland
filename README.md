@@ -406,6 +406,83 @@ Export the following environment variables in the running terminal:
     export LC_CTYPE=en_US.UTF-8
     export LC_ALL=en_US.UTF-8
 
+Docker
+============
+
+A `Dockerfile` is provided to build and run ecLand in a container without needing to install
+dependencies on the host system. Docker (or a compatible container runtime) is the only prerequisite.
+
+#### Building the Docker image
+
+From the repository root:
+
+    docker build -t ecland .
+
+This performs a multi-stage build: the first stage compiles ecLand and all its dependencies
+(ecbuild, eccodes, fiat, field\_api) via the bundle, and the second stage produces a smaller
+runtime image containing only the libraries needed to run the model.
+
+#### Running ecLand in a container
+
+Mount your input data (read-only) and an output directory, then pass the usual
+`ecland-run-experiment` arguments:
+
+    docker run --rm \
+      -v /path/to/input:/data/input:ro \
+      -v /path/to/output:/data/output \
+      ecland \
+      -g <GROUP> -t <FORCING_TYPE> \
+      -i /data/input -o /data/output -w /data/work
+
+The expected input directory layout under the mount is:
+
+    /path/to/input/
+    ├── clim/<GROUP>/
+    │   ├── surfclim_<SITE>.nc
+    │   └── surfinit_<SITE>.nc
+    └── forcing/<GROUP>/
+        └── met_<TYPE>HT_<SITE>.nc
+
+To see all available options:
+
+    docker run --rm ecland --help
+
+#### Using custom namelists
+
+Default namelists are included in the image at `/opt/ecland/namelists/`. To override them,
+mount your namelist file and pass its path via `-n` (ecLand namelist) or `-c` (CaMa-Flood namelist):
+
+    docker run --rm \
+      -v /path/to/input:/data/input:ro \
+      -v /path/to/output:/data/output \
+      -v /path/to/my_namelist:/data/namelist:ro \
+      ecland \
+      -g GROUP -t TYPE \
+      -i /data/input -o /data/output -w /data/work \
+      -n /data/namelist
+
+#### Running with MPI parallelism
+
+Set the `NPROC` and `NTHREADS` environment variables:
+
+    docker run --rm \
+      -e NPROC=4 -e NTHREADS=2 \
+      -v /path/to/input:/data/input:ro \
+      -v /path/to/output:/data/output \
+      ecland \
+      -g GROUP -t 2D \
+      -i /data/input -o /data/output -w /data/work
+
+#### Interactive use
+
+To explore the container or run commands manually:
+
+    docker run --rm -it \
+      -v /path/to/input:/data/input:ro \
+      -v /path/to/output:/data/output \
+      --entrypoint /bin/bash \
+      ecland
+
 Reporting Bugs
 ==============
 
